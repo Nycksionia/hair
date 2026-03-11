@@ -1,402 +1,206 @@
-// --- VARIÁVEIS GLOBAIS ---
-let dadosSalaoTemporarios = null;
-let listaClientesGlobal = []; // ESSENCIAL PARA O WHATSAPP FUNCIONAR
+// --- 1. VARIÁVEIS GLOBAIS ---
+let listaClientesGlobal = [];
 
-// --- NAVEGAÇÃO ---
-// --- NAVEGAÇÃO COM LIMPEZA DE TELA ---
+// --- 2. NAVEGAÇÃO ---
 function showSection(sectionId) {
-    // 1. Esconde todas as seções
-    document.querySelectorAll('.form-section').forEach(sec => {
-        sec.style.display = 'none';
-    });
+    const todasSessoes = document.querySelectorAll('.form-section');
+    todasSessoes.forEach(sec => { sec.style.display = 'none'; });
 
-    if (sectionId === 'dashboard') carregarAgendaDoDia();  // <-- ADICIONE
-
-    // 2. Localiza a seção alvo
     const target = document.getElementById('sec-' + sectionId);
     if (target) {
         target.style.display = 'block';
-
-        // 3. LIMPEZA AUTOMÁTICA
-        const form = target.querySelector('form');
-        // Importante: não limpamos o formulário do SALÃO para não perder o que foi digitado antes de confirmar
-        if (form && sectionId !== 'salao') {
-            form.reset();
-
-            const areaZap = document.getElementById('exibir-zap-cliente');
-            if (areaZap) areaZap.style.display = 'none';
+        if (sectionId === 'salao') carregarDadosEmpresaParaEdicao();
+        if (sectionId !== 'salao') {
+            const form = target.querySelector('form');
+            if (form) form.reset();
         }
     }
 
-    // 4. Gatilhos de carregamento (ADICIONE A LINHA DOS PROFISSIONAIS AQUI)
+    if (sectionId === 'clientes') carregarListaClientes();
     if (sectionId === 'financeiro') verificarContasDoDia();
-    if (sectionId === 'agendamento') carregarDadosAgendamento();
-    if (sectionId === 'profissionais') carregarListaProfissionais(); // <--- ESTA LINHA FALTAVA
-    //if (sectionId === 'dashboard') carregarResumoDashboard(); 
+    if (sectionId === 'relatorios') configurarDatasRelatorio();
+    if (sectionId === 'dashboard') carregarAgendaDoDia();
+    if (sectionId === 'profissionais') carregarListaProfissionais();
+    if (sectionId === 'servicos') carregarListaServicos();
+    if (sectionId === 'agendamento') {
+        carregarDadosAgendamento();
+        carregarListaAgendamentosGeral();
+    }
 }
 
-// --- ITEM 1: CONFIGURAÇÃO DO SALÃO ---
-document.getElementById('form-salao').addEventListener('submit', function (e) {
-    e.preventDefault();
+// --- 3. CARREGAMENTOS ---
 
-    // 1. Armazena temporariamente para conferência
-    dadosSalaoTemporarios = {
+async function carregarDadosEmpresaParaEdicao() {
+    try {
+        const res = await fetch('/api/salao/dados_completos');
+        const d = await res.json();
+        if (d.razao_social) {
+            document.getElementById('razao').value = d.razao_social;
+            document.getElementById('fantasia').value = d.nome_fantasia;
+            document.getElementById('cnpj').value = d.cnpj_cpf;
+            document.getElementById('end_salao').value = d.endereco;
+            document.getElementById('zap_salao').value = d.whatsapp;
+        }
+    } catch (e) { console.error(e); }
+}
+
+function configurarDatasRelatorio() {
+    const agora = new Date();
+    const primeiroDia = new Date(agora.getFullYear(), agora.getMonth(), 1).toISOString().split('T')[0];
+    const ultimoDia = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).toISOString().split('T')[0];
+    document.getElementById('rel_inicio').value = primeiroDia;
+    document.getElementById('rel_fim').value = ultimoDia;
+}
+
+async function carregarAgendaDoDia() {
+    const campoData = document.getElementById('filtro-data-agenda');
+    if (!campoData.value) campoData.value = new Date().toISOString().split('T')[0];
+    const data = campoData.value;
+
+    try {
+        const res = await fetch(`/api/agendamentos/lista?data=${data}`);
+        const agenda = await res.json();
+        const tbody = document.getElementById('lista-agenda-dia');
+        const displayFat = document.getElementById('dash-fin-hoje');
+
+        let somaTotal = 0;
+        tbody.innerHTML = agenda.map(a => {
+            somaTotal += parseFloat(a.valor_servico || 0);
+            return `<tr><td>${a.data_hora.slice(11, 16)}</td><td>${a.cliente}</td><td>${a.servico}</td><td>${a.profissional}</td></tr>`;
+        }).join('');
+
+        displayFat.innerText = `+ R$ ${somaTotal.toFixed(2)}`;
+        displayFat.style.color = '#00008B';
+    } catch (e) { console.error(e); }
+}
+
+async function carregarDadosAgendamento() {
+    const [resCli, resProf, resServ] = await Promise.all([
+        fetch('/api/clientes').then(r => r.json()),
+        fetch('/api/profissionais').then(r => r.json()),
+        fetch('/api/servicos').then(r => r.json())
+    ]);
+    document.getElementById('agen_cliente').innerHTML = '<option value="">Cliente...</option>' + resCli.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+    document.getElementById('agen_prof').innerHTML = '<option value="">Profissional...</option>' + resProf.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+    document.getElementById('agen_servico').innerHTML = '<option value="">Serviço...</option>' + resServ.map(s => `<option value="${s.id}">${s.descricao}</option>`).join('');
+}
+
+// --- 4. SUBMITS (CADASTROS) ---
+
+// Empresa
+document.getElementById('form-salao')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const dados = {
         razao: document.getElementById('razao').value,
         fantasia: document.getElementById('fantasia').value,
         cnpj: document.getElementById('cnpj').value,
         endereco: document.getElementById('end_salao').value,
         whatsapp: document.getElementById('zap_salao').value
     };
-
-    // 2. Trava os campos
-    Array.from(this.elements).forEach(el => el.disabled = true);
-
-    // 3. Troca os botões (Garanta que a div confirmacao-salao exista no HTML)
-    document.getElementById('botoes-salvar').style.display = 'none';
-    const areaConfirma = document.getElementById('confirmacao-salao');
-    if (areaConfirma) areaConfirma.style.display = 'flex';
+    const res = await fetch('/api/salao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
+    const r = await res.json();
+    if (r.success) { alert("Empresa salva!"); carregarNomeNoTopo(); showSection('dashboard'); }
 });
 
-// --- FUNÇÕES DOS BOTÕES (PRECISAM ESTAR NO ESCOPO GLOBAL) ---
-
-function refazerCadastro() {
-    //console.log("Botão Refazer clicado"); // Isso ajuda a testar no F12
-    const form = document.getElementById('form-salao');
-
-    // 1. Destrava os campos
-    Array.from(form.elements).forEach(el => el.disabled = false);
-
-    // 2. Volta os botões originais
-    document.getElementById('botoes-salvar').style.display = 'block';
-    document.getElementById('confirmacao-salao').style.display = 'none';
-
-    // 3. Foco no primeiro campo
-    document.getElementById('razao').focus();
-}
-
-async function confirmarCadastroFinal() {
-    // Aqui você já tem o código que salva os dados
-    const success = await salvarDados('/api/salao', dadosSalaoTemporarios);
-    if (success) {
-        alert('Configuração salva com sucesso!');
-        // Mostrar o menu principal
-        document.getElementById('menu-principal').style.display = 'flex'; // ou 'block'
-        // Esconder a seção de configuração
-        document.getElementById('sec-salao').style.display = 'none';
-        // Carregar o nome no topo
-        carregarNomeNoTopo();
-        // Mostrar a seção do dashboard
-        showSection('dashboard');
-    }
-}
-
-// --- SALVAMENTO GENÉRICO ---
-async function salvarDados(endpoint, dados, formId = null) {
-    try {
-        const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dados)
-        });
-        const result = await response.json();
-        if (result.success) {
-            //alert('Operação realizada com sucesso!');
-            if (formId) document.getElementById(formId).reset();
-            return result.id || true; // Retorna o ID se existir
-        }
-    } catch (error) {
-        console.error('Erro:', error);
-        alert('Erro de conexão com o servidor.');
-    }
-    return false;
-}
-
-// Eventos de Submissão
-document.getElementById('form-cliente').addEventListener('submit', (e) => {
+// Clientes
+document.getElementById('form-cliente')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const dados = {
-        nome: document.getElementById('cli_nome').value,
-        cpf: document.getElementById('cli_cpf').value,
-        whatsapp: document.getElementById('cli_zap').value,
-        nascimento: document.getElementById('cli_nasc').value
-    };
-    salvarDados('/api/clientes', dados, 'form-cliente');
+    const dados = { nome: document.getElementById('cli_nome').value, cpf: document.getElementById('cli_cpf').value, whatsapp: document.getElementById('cli_zap').value, nascimento: document.getElementById('cli_nasc').value };
+    const res = await fetch('/api/clientes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
+    const r = await res.json();
+    if (r.success) { alert("Cliente salvo!"); e.target.reset(); carregarListaClientes(); } else alert(r.message || "Erro");
 });
 
-document.getElementById('form-prof').addEventListener('submit', (e) => {
+// Profissionais
+document.getElementById('form-prof')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const dados = {
-        nome: document.getElementById('prof_nome').value,
-        cpf: document.getElementById('prof_cpf').value,
-        whatsapp: document.getElementById('prof_zap').value,
-        endereco: document.getElementById('prof_end').value
-    };
-    salvarDados('/api/profissionais', dados, 'form-prof');
+    const dados = { nome: document.getElementById('prof_nome').value, cpf: document.getElementById('prof_cpf').value, whatsapp: document.getElementById('prof_zap').value, endereco: document.getElementById('prof_end').value };
+    const res = await fetch('/api/profissionais', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
+    const r = await res.json();
+    if (r.success) { alert("Profissional salvo!"); e.target.reset(); carregarListaProfissionais(); }
 });
 
-document.getElementById('form-serv').addEventListener('submit', async (e) => {
+// Serviços
+document.getElementById('form-serv')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const dados = {
-        grupo: document.getElementById('serv_grupo').value,
-        descricao: document.getElementById('serv_desc').value,
-        tempo_padrao: document.getElementById('serv_tempo').value,
-        valor: document.getElementById('serv_valor').value // ADICIONADO
-    };
-    await salvarDados('/api/servicos', dados, 'form-serv');
-    // Adicione aqui uma função carregarListaServicos() se quiser grid neles também
+    const dados = { grupo: document.getElementById('serv_grupo').value, descricao: document.getElementById('serv_desc').value, tempo_padrao: document.getElementById('serv_tempo').value, valor: document.getElementById('serv_valor').value.replace(',', '.') };
+    const res = await fetch('/api/servicos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
+    if ((await res.json()).success) { alert("Serviço salvo!"); e.target.reset(); carregarListaServicos(); }
 });
 
-// --- ITEM 5: AGENDAMENTO (CARREGAMENTO COMPLETO) ---
-function openModalCliente() { document.getElementById('modalCliente').style.display = 'flex'; }
-function closeModalCliente() { document.getElementById('modalCliente').style.display = 'none'; }
-
-async function carregarDadosAgendamento() {
-    // 1. Carregar Clientes
-    const resCli = await fetch('/api/clientes');
-    listaClientesGlobal = await resCli.json();
-    const selectCli = document.getElementById('agen_cliente');
-    selectCli.innerHTML = '<option value="">Selecione o Cliente...</option>';
-    listaClientesGlobal.forEach(c => selectCli.innerHTML += `<option value="${c.id}">${c.nome}</option>`);
-
-    // 2. Carregar Profissionais (Adicionado)
-    const resProf = await fetch('/api/profissionais');
-    const profissionais = await resProf.json();
-    const selectProf = document.getElementById('agen_prof');
-    selectProf.innerHTML = '<option value="">Selecione o Profissional...</option>';
-    profissionais.forEach(p => selectProf.innerHTML += `<option value="${p.id}">${p.nome}</option>`);
-
-    // 3. Carregar Serviços (Adicionado)
-    const resServ = await fetch('/api/servicos');
-    const servicos = await resServ.json();
-    const selectServ = document.getElementById('agen_servico');
-    selectServ.innerHTML = '<option value="">Selecione o Serviço...</option>';
-    servicos.forEach(s => {
-        selectServ.innerHTML += `<option value="${s.id}" data-categoria="${s.grupo}">${s.descricao}</option>`;
-    });
-}
-
-// Escuta a mudança no campo de cliente para mostrar o WhatsApp
-document.getElementById('agen_cliente').addEventListener('change', function () {
-    const clienteId = this.value;
-    const areaZap = document.getElementById('exibir-zap-cliente');
-    const spanZap = document.getElementById('zap-cliente-selecionado');
-
-    if (clienteId) {
-        const cliente = listaClientesGlobal.find(c => c.id == clienteId);
-        if (cliente) {
-            spanZap.innerText = cliente.whatsapp || "Não informado";
-            areaZap.style.display = 'block';
-        }
-    } else {
-        areaZap.style.display = 'none';
-    }
+// Agendamento
+document.getElementById('form-agendamento')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const dados = { cliente_id: document.getElementById('agen_cliente').value, prof_id: document.getElementById('agen_prof').value, servico_id: document.getElementById('agen_servico').value, data_hora: document.getElementById('agen_data').value };
+    const res = await fetch('/api/agendamentos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
+    if ((await res.json()).success) { alert("Agendado!"); e.target.reset(); carregarAgendaDoDia(); carregarListaAgendamentosGeral(); }
 });
 
-// Fundo dinâmico (Ajustado)
-document.getElementById('agen_servico').addEventListener('change', function () {
-    const option = this.options[this.selectedIndex];
-    const cat = option.getAttribute('data-categoria');
-    const sec = document.getElementById('sec-agendamento');
-    sec.classList.remove('bg-cabelo', 'bg-barba', 'bg-unha', 'bg-cilios');
-    if (cat) sec.classList.add('bg-' + cat.toLowerCase());
+// Financeiro
+document.getElementById('form-financeiro')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const dados = { tipo: document.getElementById('fin_tipo').value, valor: document.getElementById('fin_valor').value, data: document.getElementById('fin_data').value, tipo_gasto: document.querySelector('input[name="tipo_gasto"]:checked').value };
+    const res = await fetch('/api/financeiro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
+    if ((await res.json()).success) { alert("Lançado!"); e.target.reset(); }
 });
 
-async function salvarClienteRapido() {
-    const nomeInput = document.getElementById('quick_nome');
-    const zapInput = document.getElementById('quick_zap');
-    if (!nomeInput.value) return alert("Digite o nome!");
+// --- 5. GRIDS E RELATÓRIOS ---
 
-    const response = await fetch('/api/clientes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome: nomeInput.value, whatsapp: zapInput.value })
-    });
-    const result = await response.json();
-
-    if (result.success) {
-        await carregarDadosAgendamento();
-        document.getElementById('agen_cliente').value = result.id;
-        // Dispara o evento de change manualmente para mostrar o zap
-        document.getElementById('agen_cliente').dispatchEvent(new Event('change'));
-
-        nomeInput.value = ''; zapInput.value = '';
-        closeModalCliente();
-    }
+async function carregarListaClientes() {
+    const res = await fetch('/api/clientes');
+    const dados = await res.json();
+    document.getElementById('corpo-tabela-clientes').innerHTML = dados.map(c => `<tr><td>${c.nome}</td><td>${c.cpf}</td><td>${c.whatsapp}</td><td>${c.data_nascimento}</td></tr>`).join('');
 }
 
-// --- FINANCEIRO E RELATÓRIOS (Mantidos) ---
-async function verificarContasDoDia() {
-    const hoje = new Date().toISOString().split('T')[0];
-    const res = await fetch(`/api/financeiro/pendencias?data=${hoje}`);
-    const pendencias = await res.json();
-    const areaAlerta = document.getElementById('alerta-pendencias');
-    const lista = document.getElementById('lista-pendencias');
-    if (pendencias.length > 0) {
-        areaAlerta.style.display = 'block';
-        lista.innerHTML = '';
-        pendencias.forEach(item => {
-            lista.innerHTML += `<li>${item.tipo}: R$ ${item.valor.toFixed(2)} <button onclick="confirmarMovimentacao(${item.id})">Confirmar</button></li>`;
-        });
-    } else { areaAlerta.style.display = 'none'; }
+async function carregarListaProfissionais() {
+    const res = await fetch('/api/profissionais');
+    const dados = await res.json();
+    document.getElementById('corpo-tabela-profissionais').innerHTML = dados.map(p => `<tr><td>${p.nome}</td><td>${p.whatsapp}</td><td>${p.endereco}</td></tr>`).join('');
 }
 
-async function confirmarMovimentacao(id) {
-    const response = await fetch(`/api/financeiro/confirmar/${id}`, { method: 'PUT' });
-    if ((await response.json()).success) { alert('Confirmado!'); verificarContasDoDia(); }
+async function carregarListaServicos() {
+    const res = await fetch('/api/servicos');
+    const dados = await res.json();
+    document.getElementById('corpo-tabela-servicos').innerHTML = dados.map(s => `<tr><td>${s.grupo}</td><td>${s.descricao}</td><td>${s.tempo_padrao}m</td><td align="right">R$ ${parseFloat(s.valor).toFixed(2)}</td></tr>`).join('');
+}
+
+async function carregarListaAgendamentosGeral() {
+    const res = await fetch('/api/agendamentos/todos');
+    const dados = await res.json();
+    document.getElementById('corpo-tabela-agendamentos').innerHTML = dados.map(a => `<tr><td>${new Date(a.data_hora).toLocaleString()}</td><td>${a.cliente}</td><td>${a.servico}</td><td>${a.profissional}</td></tr>`).join('');
 }
 
 async function gerarRelatorio() {
     const inicio = document.getElementById('rel_inicio').value;
     const fim = document.getElementById('rel_fim').value;
-    if (!inicio || !fim) return alert("Selecione o período!");
-    const response = await fetch(`/api/relatorios?inicio=${inicio}&fim=${fim}`);
-    const dados = await response.json();
-    let fat = 0, gas = 0;
+    const res = await fetch(`/api/relatorios?inicio=${inicio}&fim=${fim}`);
+    const dados = await res.json();
+
+    let fat = 0, gasE = 0, gasP = 0;
     const tbody = document.querySelector('#tabela-detalhes tbody');
-    tbody.innerHTML = '';
-    dados.forEach(item => {
+    tbody.innerHTML = dados.map(item => {
         const v = parseFloat(item.valor);
-        if (item.tipo === 'Receber') fat += v; else gas += v;
-        tbody.innerHTML += `<tr><td>${item.data_prevista}</td><td>${item.tipo}</td><td style="text-align:right">R$ ${v.toFixed(2)}</td></tr>`;
-    });
-    document.getElementById('res_faturamento').innerText = `R$ ${fat.toFixed(2)}`;
-    document.getElementById('res_gastos').innerText = `R$ ${gas.toFixed(2)}`;
-    document.getElementById('res_lucro').innerText = `R$ ${(fat - gas).toFixed(2)}`;
-}
+        const isRec = item.tipo === 'Receber';
+        if (isRec) fat += v; else (item.tipo_gasto === 'E' ? gasE += v : gasP += v);
+        return `<tr style="color: ${isRec ? '#00008B' : 'red'}"><td>${item.data_prevista}</td><td>${item.tipo} ${isRec ? '' : (item.tipo_gasto === 'E' ? '🏢' : '👤')}</td><td align="right">R$ ${v.toFixed(2)}</td></tr>`;
+    }).join('');
 
-// --- INICIALIZAÇÃO ---
-async function verificarConfiguracaoInicial() {
-    try {
-        const response = await fetch('/api/salao/verificar');
-        const data = await response.json();
-        const menu = document.getElementById('menu-principal');
-        if (data.configurado) {
-            // Já existe configuração, esconder a seção de configuração
-            document.getElementById('sec-salao').style.display = 'none';
-
-            // Mostrar o menu principal
-            document.getElementById('menu-principal').style.display = 'flex';
-
-            // Carregar o nome do salão no topo
-            carregarNomeNoTopo();
-
-            // Mostrar a seção do dashboard
-            showSection('dashboard');
-        } else {
-            // Ainda não configurou, mostrar a seção de configuração
-            document.getElementById('sec-salao').style.display = 'block';
-
-            // Esconder o menu principal
-            document.getElementById('menu-principal').style.display = 'none';
-
-            // Mostrar a seção de configuração
-            showSection('salao');
-        }
-    } catch (e) { console.error(e); }
+    const totalGas = gasE + gasP;
+    document.getElementById('res_faturamento').innerText = `+ R$ ${fat.toFixed(2)}`;
+    document.getElementById('res_gastos').innerText = `- R$ ${totalGas.toFixed(2)}`;
+    document.getElementById('resumo-financeiro-final').style.display = 'block';
+    document.getElementById('total-final-receitas').innerText = `+ R$ ${fat.toFixed(2)}`;
+    document.getElementById('total-final-gastos').innerText = `- R$ ${totalGas.toFixed(2)}`;
+    document.getElementById('total-empresa').innerText = `- R$ ${gasE.toFixed(2)}`;
+    document.getElementById('total-pessoal').innerText = `- R$ ${gasP.toFixed(2)}`;
+    document.getElementById('saldo-geral-final').innerText = `R$ ${(fat - totalGas).toFixed(2)}`;
+    document.getElementById('periodo-relatorio-texto').innerText = `${inicio} até ${fim}`;
 }
 
 async function carregarNomeNoTopo() {
     const res = await fetch('/api/salao/dados');
-    const dados = await res.json();
-    if (dados?.nome_fantasia) document.getElementById('topo-nome-fantasia').innerText = dados.nome_fantasia;
+    const d = await res.json();
+    document.getElementById('topo-nome-fantasia').innerText = d.nome_fantasia;
 }
 
-// Função para carregar e exibir a lista de profissionais
-async function carregarListaProfissionais() {
-    try {
-        const response = await fetch('/api/profissionais');
-        const profissionais = await response.json();
-
-        const tbody = document.getElementById('corpo-tabela-profissionais');
-        tbody.innerHTML = ''; // Limpa a tabela antes de preencher
-
-        profissionais.forEach(p => {
-            tbody.innerHTML += `
-                <tr>
-                    <td style="padding: 10px; border: 1px solid #ddd;">${p.nome}</td>
-                    <td style="padding: 10px; border: 1px solid #ddd;">${p.cpf || '---'}</td>
-                    <td style="padding: 10px; border: 1px solid #ddd;">${p.whatsapp}</td>
-                    <td style="padding: 10px; border: 1px solid #ddd;">${p.endereco || '---'}</td>
-                </tr>
-            `;
-        });
-    } catch (error) {
-        console.error('Erro ao carregar profissionais:', error);
-    }
-}
-
-// Atualize o evento de submit para recarregar a lista após salvar
-document.getElementById('form-prof').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const dados = {
-        nome: document.getElementById('prof_nome').value,
-        cpf: document.getElementById('prof_cpf').value,
-        whatsapp: document.getElementById('prof_zap').value,
-        endereco: document.getElementById('prof_end').value
-    };
-
-    const sucesso = await salvarDados('/api/profissionais', dados, 'form-prof');
-    if (sucesso) {
-        carregarListaProfissionais(); // Atualiza a grid na hora
-    }
-});
-
-// Chame a função ao mostrar a seção de profissionais
-function showSection(sectionId) {
-    // ... seu código de navegação existente ...
-    if (sectionId === 'profissionais') carregarListaProfissionais();
-}
-
-// Carrega agenda do dia
-async function carregarAgendaDoDia() {
-    const data = document.getElementById('filtro-data-agenda').value || new Date().toISOString().split('T')[0];
-    const res = await fetch(`/api/agendamentos/lista?data=${data}`);
-    const agendamentos = await res.json();
-    const tbody = document.getElementById('lista-agenda-dia');
-    tbody.innerHTML = '';
-    let totalEsperado = 0;
-    agendamentos.forEach(a => {
-        tbody.innerHTML += `<tr><td>${a.data_hora.slice(11, 16)}</td><td>${a.cliente}</td><td>${a.servico}</td><td>${a.profissional}</td></tr>`;
-        // Some valores se backend retornar (adicione valor na rota /api/agendamentos/lista)
-    });
-    document.getElementById('dash-fin-hoje').innerText = `R$ ${totalEsperado.toFixed(2)}`;
-}
-
-// Form agendamento
-document.getElementById('form-agendamento').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const dados = {
-        cliente_id: document.getElementById('agen_cliente').value,
-        prof_id: document.getElementById('agen_prof').value,
-        servico_id: document.getElementById('agen_servico').value,
-        data_hora: document.getElementById('agen_data').value
-    };
-    const success = await salvarDados('/api/agendamentos', dados);
-    if (success) alert('Agendamento confirmado!');
-});
-
-// Funções para configuração salão
-async function confirmarCadastroFinal() {
-    if (!dadosSalaoTemporarios) return alert('Preencha os dados primeiro!');
-
-    const success = await salvarDados('/api/salao', dadosSalaoTemporarios);
-    if (success) {
-        alert('✅ Configuração salva!');
-        document.getElementById('menu-principal').style.display = 'flex';
-        document.getElementById('sec-salao').style.display = 'none';
-        carregarNomeNoTopo();
-        showSection('dashboard');
-    }
-}
-
-function refazerCadastro() {
-    const form = document.getElementById('form-salao');
-    Array.from(form.elements).forEach(el => el.disabled = false);
-    document.getElementById('botoes-salvar').style.display = 'block';
-    document.getElementById('confirmacao-salao').style.display = 'none';
-    document.getElementById('razao').focus();
-}
-
-window.onload = () => { verificarConfiguracaoInicial(); };
-window.confirmarCadastroFinal = confirmarCadastroFinal;
-window.refazerCadastro = refazerCadastro;
+window.onload = () => { carregarNomeNoTopo(); document.getElementById('menu-principal').style.display = 'flex'; showSection('dashboard'); };

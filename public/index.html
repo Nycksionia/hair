@@ -15,7 +15,7 @@
             <span id="topo-nome-fantasia"
                 style="display: block; font-size: 0.9rem; color: #27ae60; font-weight: bold;"></span>
         </div>
-        <ul id="menu-principal" style="display: none;">
+        <ul id="menu-principal" style="display: flex;">
             <li><a href="#" onclick="showSection('dashboard')">Início</a></li>
             <li><a href="#" onclick="showSection('agendamento')">Agendar</a></li>
             <li><a href="#" onclick="showSection('clientes')">Clientes</a></li>
@@ -23,77 +23,95 @@
             <li><a href="#" onclick="showSection('servicos')">Serviços</a></li>
             <li><a href="#" onclick="showSection('financeiro')">Financeiro</a></li>
             <li><a href="#" onclick="showSection('relatorios')">Relatórios</a></li>
+            <li><a href="#" onclick="showSection('salao')">Empresa</a></li>
         </ul>
     </nav>
 
     <main id="content">
+        <section id="sec-dashboard" class="form-section">
+            <h2>📅 Agenda do Dia</h2>
+            <input type="date" id="filtro-data-agenda" onchange="carregarAgendaDoDia()">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Hora</th>
+                            <th>Cliente</th>
+                            <th>Serviço</th>
+                            <th>Profissional</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lista-agenda-dia"></tbody>
+                </table>
+            </div>
+            <div class="card"
+                style="margin-top: 20px; background: #ebf5fb; padding: 15px; border-radius: 10px; text-align: center; border: 1px solid #d4e6f1;">
+                <small style="color: #2980b9; font-weight: bold; text-transform: uppercase;">Faturamento
+                    Esperado</small>
+                <h3 id="dash-fin-hoje" style="color: #00008B; margin-top: 5px;">R$ 0,00</h3>
+            </div>
+        </section>
 
-        <section id="sec-salao" class="form-section">
-            <h2>1. Dados do Salão (Configuração)</h2>
+        <section id="sec-salao" class="form-section" style="display:none">
+            <h2>🏢 Dados do Salão (Configuração)</h2>
             <form id="form-salao">
                 <input type="text" id="razao" placeholder="Razão Social" required>
                 <input type="text" id="fantasia" placeholder="Nome Fantasia" required>
                 <input type="text" id="cnpj" placeholder="CNPJ ou CPF">
                 <input type="text" id="end_salao" placeholder="Endereço Completo">
                 <input type="tel" id="zap_salao" placeholder="WhatsApp">
-
                 <div id="botoes-salvar">
-                    <button type="submit" id="btn-salvar-salao">Salvar Configurações</button>
-                </div>
-                <div id="confirmacao-salao" style="display: none; gap: 10px; margin-top: 15px;">
-                    <button onclick="confirmarCadastroFinal()" style="background: #27ae60;">✅ Confirmar</button>
-                    <button onclick="refazerCadastro()" style="background: #f39c12;">🔄 Refazer</button>
+                    <button type="submit">Salvar Alterações</button>
                 </div>
             </form>
-
+            <div id="confirmacao-salao" style="display: none; gap: 10px; margin-top: 15px;">
+                <button type="button" onclick="confirmarCadastroFinal()"
+                    style="background: #27ae60; flex: 1;">Confirmar</button>
+                <button type="button" onclick="refazerCadastro()" style="background: #e67e22; flex: 1;">Refazer</button>
+            </div>
         </section>
 
-        <section id="sec-dashboard" class="form-section" style="display:none">
-            <h2>📅 Agenda do Dia</h2>
-            <div style="margin-bottom: 15px;">
-                <label>Data:</label>
-                <input type="date" id="filtro-data-agenda" onchange="carregarAgendaDoDia()">
-            </div>
-
+        <section id="sec-profissionais" class="form-section" style="display:none">
+            <h2>👤 Cadastro de Profissionais</h2>
+            <form id="form-prof">
+                <input type="text" id="prof_nome" placeholder="Nome" required>
+                <input type="text" id="prof_cpf" placeholder="CPF">
+                <input type="tel" id="prof_zap" placeholder="WhatsApp">
+                <input type="text" id="prof_end" placeholder="Endereço">
+                <button type="submit">Cadastrar Profissional</button>
+            </form>
             <div class="table-container">
-                <table style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="background: #f8f9fa;">
-                            <th style="padding: 10px; border: 1px solid #ddd;">Hora</th>
-                            <th style="padding: 10px; border: 1px solid #ddd;">Cliente</th>
-                            <th style="padding: 10px; border: 1px solid #ddd;">Serviço</th>
-                            <th style="padding: 10px; border: 1px solid #ddd;">Profissional</th>
-                        </tr>
-                    </thead>
-                    <tbody id="lista-agenda-dia"></tbody>
-                </table>
-            </div>
-
-            <div id="dashboard-cards"
-                style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px;">
-                <div class="card" style="padding: 15px; background: #ebf5fb; border-radius: 10px; text-align: center;">
-                    <small>Faturamento Esperado</small>
-                    <h3 id="dash-fin-hoje">R$ 0,00</h3>
-                </div>
-            </div>
-        </section>
-
-        <section id="sec-clientes" class="form-section" style="display:none">
-            <h2>2. Cadastro de Clientes</h2>
-            <form id="form-cliente">
-                <input type="text" id="cli_nome" placeholder="Nome do Cliente" required>
-                <input type="text" id="cli_cpf" placeholder="CPF">
-                <input type="tel" id="cli_zap" placeholder="WhatsApp">
-                <label>Data de Nascimento:</label>
-                <input type="date" id="cli_nasc">
-                <button type="submit">Cadastrar Cliente</button>
-            </form>
-            <div class="table-container" style="margin-top: 20px;">
-                <table style="width: 100%;">
+                <table>
                     <thead>
                         <tr>
                             <th>Nome</th>
                             <th>WhatsApp</th>
+                            <th>Endereço</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpo-tabela-profissionais"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="sec-clientes" class="form-section" style="display:none">
+            <h2>👥 Cadastro de Clientes</h2>
+            <form id="form-cliente">
+                <input type="text" id="cli_nome" placeholder="Nome do Cliente" required>
+                <input type="text" id="cli_cpf" placeholder="CPF" required>
+                <input type="tel" id="cli_zap" placeholder="WhatsApp">
+                <input type="date" id="cli_nasc">
+                <button type="submit">Cadastrar Cliente</button>
+            </form>
+            <div class="table-container" style="margin-top: 20px;">
+                <h3>Clientes Cadastrados</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>CPF</th>
+                            <th>WhatsApp</th>
+                            <th>Nascimento</th>
                         </tr>
                     </thead>
                     <tbody id="corpo-tabela-clientes"></tbody>
@@ -101,54 +119,29 @@
             </div>
         </section>
 
-        <section id="sec-profissionais" class="form-section" style="display:none">
-            <h2>3. Cadastro de Profissionais</h2>
-            <form id="form-prof">
-                <input type="text" id="prof_nome" placeholder="Nome do Profissional" required>
-                <input type="text" id="prof_cpf" placeholder="CPF">
-                <input type="tel" id="prof_zap" placeholder="WhatsApp">
-                <input type="text" id="prof_end" placeholder="Endereço Completo">
-                <button type="submit">Cadastrar Profissional</button>
-            </form>
-
-            <div class="table-container" style="margin-top: 20px;">
-                <table style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="background: #f8f9fa;">
-                            <th style="padding: 10px; border: 1px solid #ddd;">Nome</th>
-                            <th style="padding: 10px; border: 1px solid #ddd;">CPF</th>
-                            <th style="padding: 10px; border: 1px solid #ddd;">WhatsApp</th>
-                            <th style="padding: 10px; border: 1px solid #ddd;">Endereço</th>
-                        </tr>
-                    </thead>
-                    <tbody id="corpo-tabela-profissionais">
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
         <section id="sec-servicos" class="form-section" style="display:none">
-            <h2>4. Cadastro de Serviços</h2>
+            <h2>✂️ Cadastro de Serviços</h2>
             <form id="form-serv">
                 <select id="serv_grupo" required>
-                    <option value="">Selecione o Segmento...</option>
+                    <option value="">Selecione o Grupo...</option>
                     <option value="Cabelo">Cabelo</option>
                     <option value="Barba">Barba</option>
                     <option value="Unha">Unha</option>
-                    <option value="Depilação">Depilação</option>
                     <option value="Cílios">Cílios</option>
                 </select>
-                <input type="text" id="serv_desc" placeholder="Descrição (Ex: Corte Degradê)" required>
-                <input type="number" id="serv_tempo" placeholder="Tempo Padrão (minutos)" required>
-                <input type="number" id="serv_valor" step="0.01" placeholder="Valor do Serviço R$" required>
+                <input type="text" id="serv_desc" placeholder="Descrição (ex: Corte Degradê)" required>
+                <input type="number" id="serv_tempo" placeholder="Tempo (min)" required>
+                <input type="text" id="serv_valor" placeholder="Valor R$" required>
                 <button type="submit">Cadastrar Serviço</button>
             </form>
             <div class="table-container" style="margin-top: 20px;">
-                <table style="width: 100%;">
+                <table>
                     <thead>
                         <tr>
-                            <th>Serviço</th>
-                            <th>Valor</th>
+                            <th>Grupo</th>
+                            <th>Descrição</th>
+                            <th>Tempo</th>
+                            <th style="text-align: right;">Valor</th>
                         </tr>
                     </thead>
                     <tbody id="corpo-tabela-servicos"></tbody>
@@ -157,46 +150,46 @@
         </section>
 
         <section id="sec-agendamento" class="form-section" style="display:none">
-            <h2>5. Novo Agendamento</h2>
+            <h2>📅 Agendar Serviço</h2>
             <form id="form-agendamento">
-                <div style="display: flex; gap: 5px; align-items: center;">
-                    <select id="agen_cliente" required style="flex: 1;">
-                        <option value="">Selecione o Cliente...</option>
-                    </select>
-                    <button type="button" onclick="openModalCliente()"
-                        style="width: 50px; background: #3498db; padding: 0; height: 45px;">+</button>
-                </div>
-
-                <div id="exibir-zap-cliente"
-                    style="margin-top: -10px; margin-bottom: 5px; display: none; padding-left: 5px;">
-                    <small style="color: #27ae60; font-weight: bold;">WhatsApp: </small>
-                    <span id="zap-cliente-selecionado" style="font-size: 0.9rem; color: #555;"></span>
-                </div>
-
-                <select id="agen_prof" required>
-                    <option value="">Selecione o Profissional...</option>
-                </select>
-
-                <select id="agen_servico" required>
-                    <option value="">Selecione o Serviço...</option>
-                </select>
-
-                <label>Data e Hora:</label>
+                <select id="agen_cliente" required></select>
+                <select id="agen_prof" required></select>
+                <select id="agen_servico" required></select>
                 <input type="datetime-local" id="agen_data" required>
-
-                <button type="submit" style="background: #8e44ad;">Confirmar Agendamento</button>
+                <button type="submit">Confirmar Agendamento</button>
             </form>
+            <div class="table-container" style="margin-top: 20px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data/Hora</th>
+                            <th>Cliente</th>
+                            <th>Serviço</th>
+                            <th>Profissional</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpo-tabela-agendamentos"></tbody>
+                </table>
+            </div>
         </section>
 
         <section id="sec-financeiro" class="form-section" style="display:none">
-            <h2>6. Financeiro e Caixa do Dia</h2>
+            <h2>💰 Financeiro e Caixa</h2>
             <div id="alerta-pendencias"
                 style="background: #fff3cd; padding: 10px; border-radius: 5px; margin-bottom: 20px; display: none; border: 1px solid #ffeeba;">
                 <strong>⚠️ Pendências para hoje:</strong>
                 <ul id="lista-pendencias" style="margin-top: 5px; padding-left: 20px;"></ul>
             </div>
-
             <form id="form-financeiro">
+                <div
+                    style="margin-bottom: 15px; display: flex; gap: 20px; background: #f1f1f1; padding: 12px; border-radius: 8px; border: 1px solid #ddd;">
+                    <label style="cursor: pointer; font-weight: bold; color: #2c3e50;">
+                        <input type="radio" name="tipo_gasto" value="E" checked> 🏢 Empresa
+                    </label>
+                    <label style="cursor: pointer; font-weight: bold; color: #2c3e50;">
+                        <input type="radio" name="tipo_gasto" value="P"> 👤 Pessoal
+                    </label>
+                </div>
                 <select id="fin_tipo" required>
                     <option value="Receber">➕ Conta a Receber</option>
                     <option value="Pagar">➖ Conta a Pagar</option>
@@ -206,13 +199,6 @@
                 <input type="date" id="fin_data" required>
                 <button type="submit" style="background: #2980b9;">Lançar no Sistema</button>
             </form>
-
-            <hr style="margin: 20px 0;">
-            <h3>Resumo do Caixa (Hoje)</h3>
-            <div id="caixa-resumo">
-                <p>Total Recebido: <span id="total-rec" style="color: green; font-weight: bold;">R$ 0,00</span></p>
-                <p>Total Pago: <span id="total-pag" style="color: red; font-weight: bold;">R$ 0,00</span></p>
-            </div>
         </section>
 
         <section id="sec-relatorios" class="form-section" style="display:none; max-width: 900px;">
@@ -230,13 +216,6 @@
                 <button onclick="gerarRelatorio()" style="background: #2c3e50; height: 45px; flex: 1;">Filtrar</button>
                 <button onclick="window.print()" style="background: #7f8c8d; height: 45px; flex: 1;">🖨️
                     Imprimir</button>
-                <!-- seus inputs date existentes -->
-                <a href="/api/relatorio-pdf?inicio=2026-03-01&fim=2026-03-31" target="_blank"
-                    style="background: #e67e22; color: white; padding: 12px 20px; text-decoration: none; border-radius: 10px; height: 45px; display: flex; align-items: center; justify-content: center; flex: 1;">
-                    📄 Baixar PDF
-                </a>
-            </div>
-
             </div>
 
             <div
@@ -251,15 +230,10 @@
                     <small>Gastos</small>
                     <h3 id="res_gastos">R$ 0,00</h3>
                 </div>
-                <div class="card"
-                    style="border-left: 5px solid #2980b9; padding: 15px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-                    <small>Lucro Líquido</small>
-                    <h3 id="res_lucro">R$ 0,00</h3>
-                </div>
             </div>
 
             <div class="table-container">
-                <table id="tabela-detalhes">
+                <table id="tabela-detalhes" style="width: 100%;">
                     <thead>
                         <tr>
                             <th>Data</th>
@@ -270,22 +244,38 @@
                     <tbody></tbody>
                 </table>
             </div>
-        </section>
 
-        <div id="modalCliente" class="modal" style="display:none">
-            <div class="modal-content">
-                <h3>Cadastro Rápido de Cliente</h3>
-                <input type="text" id="quick_nome" placeholder="Nome Completo">
-                <input type="tel" id="quick_zap" placeholder="WhatsApp">
-                <div style="display: flex; gap: 10px; margin-top: 10px;">
-                    <button onclick="salvarClienteRapido()" style="flex: 1;">Salvar</button>
-                    <button onclick="closeModalCliente()" style="background: #e74c3c; flex: 1;">Cancelar</button>
+            <div id="resumo-financeiro-final"
+                style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; border: 1px solid #ddd; display: none;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>Total de Receitas:</span>
+                    <strong id="total-final-receitas" style="color: #00008B;">+ R$ 0,00</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>Total de Gastos (🏢 + 👤):</span>
+                    <strong id="total-final-gastos" style="color: red;">- R$ 0,00</strong>
+                </div>
+                <div
+                    style="display: flex; justify-content: space-between; margin-bottom: 5px; padding-left: 15px; font-size: 0.9em; color: #555;">
+                    <span>Gasto Empresa (🏢):</span>
+                    <strong id="total-empresa" style="color: red;">- R$ 0,00</strong>
+                </div>
+                <div
+                    style="display: flex; justify-content: space-between; margin-bottom: 5px; padding-left: 15px; font-size: 0.9em; color: #555;">
+                    <span>Gasto Pessoal (👤):</span>
+                    <strong id="total-pessoal" style="color: #d35400;">- R$ 0,00</strong>
+                </div>
+                <hr style="border: 0; border-top: 1px solid #ccc;">
+                <div style="display: flex; justify-content: space-between; font-size: 1.2em; font-weight: bold;">
+                    <span>Saldo Líquido (Geral):</span>
+                    <strong id="saldo-geral-final">R$ 0,00</strong>
+                </div>
+                <div style="text-align: center; margin-top: 15px; font-size: 0.85rem; color: #666; font-style: italic;">
+                    Período do Relatório: <span id="periodo-relatorio-texto">--/--/---- até --/--/----</span>
                 </div>
             </div>
-        </div>
-
+        </section>
     </main>
-
     <script src="js/script.js"></script>
 </body>
 

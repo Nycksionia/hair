@@ -1,135 +1,136 @@
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
-const fs = require('fs');
 const path = require('path');
-//const { Client, LocalAuth } = require('whatsapp-web.js');
-const qrcode = require('qrcode-terminal');
-
 const app = express();
+
 const db = new sqlite3.Database('./data/salao.db');
 
 app.use(express.json());
 app.use(express.static('public'));
 
-// WhatsApp Client
-const waClient = new Client({
-    authStrategy: new LocalAuth(),
-    puppeteer: { 
-        headless: false,  // Abre Chrome visível
-        args: ['--no-sandbox']
-    }
-});
-
-waClient.on('ready', () => {
-    console.log('✅ WhatsApp conectado!');
-});
-
-waClient.on('disconnected', () => {
-    console.log('WA desconectado, reconectando...');
-    waClient.initialize();
-});
-
-waClient.on('message', async (msg) => {
-    const from = msg.from;
-    const texto = msg.body.toLowerCase().trim();
-
-    if (confirmacoesPendentes[from]) {
-        const pend = confirmacoesPendentes[from];
-        if (texto === '1' || texto.includes('sim')) {
-            db.run(`UPDATE agendamentos SET confirmado = 1 WHERE id = ?`, [pend.id_agend]);
-            await waClient.sendMessage(from,
-                `✅ *AGENDAMENTO CONFIRMADO*!\n👤 ${pend.cliente}\n🕒 ${pend.data_hora}`
-            );
-        } else {
-            await waClient.sendMessage(from, '❌ Agendamento cancelado.');
-        }
-        delete confirmacoesPendentes[from];
-    }
-});
-
-waClient.initialize();
-
-// --- FUNÇÃO DE BACKUP DIÁRIO ---
-function realizarBackup() {
-    const dataAtual = new Date().toISOString().split('T')[0];
-    const origem = path.join(__dirname, 'data', 'salao.db');
-    const pastaBackup = path.join(__dirname, 'backups');
-
-    if (!fs.existsSync(pastaBackup)) fs.mkdirSync(pastaBackup);
-
-    const destino = path.join(pastaBackup, `backup_hair_${dataAtual}.db`);
-
-    if (fs.existsSync(origem)) {
-        fs.copyFileSync(origem, destino);
-        console.log(`✅ Backup realizado: ${destino}`);
-    }
-}
-
 // --- INICIALIZAÇÃO DO BANCO ---
 db.serialize(() => {
     db.run(`CREATE TABLE IF NOT EXISTS configuracao_salao (id INTEGER PRIMARY KEY, razao_social TEXT, nome_fantasia TEXT, cnpj_cpf TEXT, endereco TEXT, whatsapp TEXT)`);
-    db.run(`CREATE TABLE IF NOT EXISTS clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, cpf TEXT, whatsapp TEXT, data_nascimento DATE)`);
-    db.run(`CREATE TABLE IF NOT EXISTS profissionais (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, cpf TEXT, whatsapp TEXT, endereco TEXT)`);
+    db.run(`CREATE TABLE IF NOT EXISTS clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, cpf TEXT UNIQUE, whatsapp TEXT, data_nascimento DATE)`);
+    db.run(`CREATE TABLE IF NOT EXISTS profissionais (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, cpf TEXT UNIQUE, whatsapp TEXT, endereco TEXT)`);
     db.run(`CREATE TABLE IF NOT EXISTS servicos (id INTEGER PRIMARY KEY AUTOINCREMENT, grupo TEXT, descricao TEXT, tempo_padrao INTEGER, valor REAL)`);
     db.run(`CREATE TABLE IF NOT EXISTS agendamentos (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente_id INTEGER, prof_id INTEGER, servico_id INTEGER, data_hora DATETIME, confirmado INTEGER DEFAULT 0)`);
-    db.run(`CREATE TABLE IF NOT EXISTS financeiro (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, valor REAL, data_prevista DATE, status TEXT DEFAULT 'Pendente')`);
+    db.run(`CREATE TABLE IF NOT EXISTS financeiro (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, valor REAL, data_prevista DATE, status TEXT DEFAULT 'Pendente', tipo_gasto TEXT DEFAULT 'E')`);
 });
 
-realizarBackup();
+// --- ROTAS DA EMPRESA ---
+app.get('/api/salao/verificar', (req, res) => {
+    db.get(`SELECT COUNT(*) as total FROM configuracao_salao`, [], (err, row) => {
+        res.json({ configurado: row && row.total > 0 });
+    });
+});
 
-// Suas rotas existentes (1-4,6,7) permanecem iguais...
-// [Cole aqui TODAS as suas rotas de ITEM 1 a 7, inclusive /api/agendamentos/lista]
+app.get('/api/salao/dados', (req, res) => {
+    db.get(`SELECT nome_fantasia FROM configuracao_salao LIMIT 1`, [], (err, row) => {
+        res.json(row || { nome_fantasia: "Sistema HAIR" });
+    });
+});
 
-/* NOVA ROTA AGENDAMENTOS COM WHATSAPP */
+app.get('/api/salao/dados_completos', (req, res) => {
+    db.get(`SELECT * FROM configuracao_salao LIMIT 1`, [], (err, row) => {
+        res.json(row || {});
+    });
+});
+
+app.post('/api/salao', (req, res) => {
+    const { razao, fantasia, cnpj, endereco, whatsapp } = req.body;
+    const sql = `INSERT OR REPLACE INTO configuracao_salao (id, razao_social, nome_fantasia, cnpj_cpf, endereco, whatsapp) VALUES (1, ?, ?, ?, ?, ?)`;
+    db.run(sql, [razao, fantasia, cnpj, endereco, whatsapp], (err) => {
+        res.json({ success: !err });
+    });
+});
+
+// --- ROTAS DE CLIENTES ---
+app.get('/api/clientes', (req, res) => {
+    db.all(`SELECT * FROM clientes ORDER BY nome`, [], (err, rows) => res.json(rows || []));
+});
+
+app.post('/api/clientes', (req, res) => {
+    const { nome, cpf, whatsapp, nascimento } = req.body;
+    const sql = `INSERT INTO clientes (nome, cpf, whatsapp, data_nascimento) VALUES (?, ?, ?, ?)`;
+    db.run(sql, [nome, cpf, whatsapp, nascimento], function (err) {
+        if (err && err.message.includes("UNIQUE")) return res.status(400).json({ success: false, message: "CPF já cadastrado!" });
+        res.json({ success: !err, id: this.lastID });
+    });
+});
+
+// --- ROTAS DE PROFISSIONAIS ---
+app.get('/api/profissionais', (req, res) => {
+    db.all(`SELECT * FROM profissionais ORDER BY nome`, [], (err, rows) => res.json(rows || []));
+});
+
+app.post('/api/profissionais', (req, res) => {
+    const { nome, cpf, whatsapp, endereco } = req.body;
+    const sql = `INSERT INTO profissionais (nome, cpf, whatsapp, endereco) VALUES (?, ?, ?, ?)`;
+    db.run(sql, [nome, cpf, whatsapp, endereco], function (err) {
+        if (err && err.message.includes("UNIQUE")) return res.status(400).json({ success: false, message: "CPF já cadastrado!" });
+        res.json({ success: !err });
+    });
+});
+
+// --- ROTAS DE SERVIÇOS ---
+app.get('/api/servicos', (req, res) => {
+    db.all(`SELECT * FROM servicos ORDER BY descricao`, [], (err, rows) => res.json(rows || []));
+});
+
+app.post('/api/servicos', (req, res) => {
+    const { grupo, descricao, tempo_padrao, valor } = req.body;
+    const sql = `INSERT INTO servicos (grupo, descricao, tempo_padrao, valor) VALUES (?, ?, ?, ?)`;
+    db.run(sql, [grupo, descricao, tempo_padrao, valor], (err) => res.json({ success: !err }));
+});
+
+// --- ROTAS DE AGENDAMENTOS ---
 app.post('/api/agendamentos', (req, res) => {
     const { cliente_id, prof_id, servico_id, data_hora } = req.body;
-    db.run(`INSERT INTO agendamentos (cliente_id, prof_id, servico_id, data_hora) VALUES (?, ?, ?, ?)`,
-        [cliente_id, prof_id, servico_id, data_hora], function (err) {
-            if (err) return res.status(500).json({ success: false });
-
-            const novoId = this.lastID;
-
-            // Envia WhatsApp
-            db.get(`SELECT nome, whatsapp FROM clientes WHERE id = ?`, [cliente_id], async (err, cliente) => {
-                if (cliente && cliente.whatsapp && waClient.info) {
-                    const numero = cliente.whatsapp.replace(/[^0-9]/g, '') + '@c.us';
-                    const msg = `Olá ${cliente.nome}! 👋\n\n*Confirma seu horário?*\n🕒 ${data_hora}\n\n*1* = SIM\n*2* ou qualquer coisa = NÃO`;
-
-                    try {
-                        await waClient.sendMessage(numero, msg);
-                        confirmacoesPendentes[numero] = {
-                            id_agend: novoId,
-                            cliente: cliente.nome,
-                            data_hora: data_hora
-                        };
-                        console.log(`📤 WhatsApp enviado: ${cliente.whatsapp}`);
-                    } catch (e) {
-                        console.error('Erro WhatsApp:', e);
-                    }
-                } else {
-                    console.log('Sem WhatsApp ou cliente não encontrado');
-                }
-            });
-
-            res.json({ success: true, id: novoId });
-        }
-    );
+    const sql = `INSERT INTO agendamentos (cliente_id, prof_id, servico_id, data_hora) VALUES (?, ?, ?, ?)`;
+    db.run(sql, [cliente_id, prof_id, servico_id, data_hora], function (err) {
+        res.json({ success: !err, id: this.lastID });
+    });
 });
 
-const PDFDocument = require('pdfkit');
-
-app.get('/api/relatorio-pdf', (req, res) => {
-    const doc = new PDFDocument();
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'attachment; filename=relatorio.pdf');
-    doc.pipe(res);
-    doc.fontSize(20).text('Relatório HAIR', 100, 100);
-    // Adicione dados do BD aqui
-    doc.end();
+app.get('/api/agendamentos/lista', (req, res) => {
+    const { data } = req.query;
+    const sql = `SELECT a.data_hora, c.nome as cliente, p.nome as profissional, s.descricao as servico, s.valor as valor_servico 
+                 FROM agendamentos a 
+                 JOIN clientes c ON a.cliente_id = c.id 
+                 JOIN profissionais p ON a.prof_id = p.id 
+                 JOIN servicos s ON a.servico_id = s.id 
+                 WHERE date(a.data_hora) = ? ORDER BY a.data_hora ASC`;
+    db.all(sql, [data], (err, rows) => res.json(rows || []));
 });
 
+app.get('/api/agendamentos/todos', (req, res) => {
+    const sql = `SELECT a.data_hora, c.nome as cliente, p.nome as profissional, s.descricao as servico 
+                 FROM agendamentos a JOIN clientes c ON a.cliente_id = c.id 
+                 JOIN profissionais p ON a.prof_id = p.id 
+                 JOIN servicos s ON a.servico_id = s.id 
+                 ORDER BY a.data_hora DESC LIMIT 50`;
+    db.all(sql, [], (err, rows) => res.json(rows || []));
+});
+
+// --- ROTAS FINANCEIRAS ---
+app.post('/api/financeiro', (req, res) => {
+    const { tipo, valor, data, tipo_gasto } = req.body;
+    const sql = `INSERT INTO financeiro (tipo, valor, data_prevista, status, tipo_gasto) VALUES (?, ?, ?, 'Confirmado', ?)`;
+    db.run(sql, [tipo, valor, data, tipo_gasto], (err) => res.json({ success: !err }));
+});
+
+app.get('/api/financeiro/pendencias', (req, res) => {
+    const { data } = req.query;
+    db.all(`SELECT * FROM financeiro WHERE data_prevista = ? AND status = 'Pendente'`, [data], (err, rows) => res.json(rows || []));
+});
+
+app.get('/api/relatorios', (req, res) => {
+    const { inicio, fim } = req.query;
+    const sql = `SELECT tipo, valor, data_prevista, tipo_gasto FROM financeiro 
+                 WHERE data_prevista BETWEEN ? AND ? AND status = 'Confirmado' ORDER BY data_prevista ASC`;
+    db.all(sql, [inicio, fim], (err, rows) => res.json(rows || []));
+});
 
 const PORT = 3000;
-app.listen(PORT, () => {
-    console.log(`🚀 Servidor HAIR + WhatsApp em http://localhost:${PORT}`);
-});
+app.listen(PORT, () => console.log(`🚀 Servidor rodando em http://localhost:${PORT}`));

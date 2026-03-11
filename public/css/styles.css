@@ -21,7 +21,10 @@ nav {
     flex-direction: column;
     align-items: center;
     gap: 15px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
 }
 
 .logo-area {
@@ -29,7 +32,10 @@ nav {
     width: 100%;
 }
 
-nav h1 { font-size: 1.4rem; letter-spacing: 1px; }
+nav h1 {
+    font-size: 1.4rem;
+    letter-spacing: 1px;
+}
 
 nav ul {
     display: flex;
@@ -49,14 +55,18 @@ nav a {
     transition: 0.3s;
 }
 
-nav a:hover { background: #27ae60; }
+nav a:hover {
+    background: #27ae60;
+    color: white;
+}
 
 /* --- CONTAINERS E SEÇÕES --- */
 .form-section {
     width: 95%;
-    max-width: 700px;
+    max-width: 800px;
+    /* Aumentado levemente para acomodar grids melhores */
     margin: 20px auto;
-    background: rgba(255, 255, 255, 0.96);
+    background: rgba(255, 255, 255, 0.98);
     padding: 20px;
     border-radius: 15px;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
@@ -71,90 +81,183 @@ h2 {
 }
 
 /* --- FORMULÁRIOS --- */
-form { display: flex; flex-direction: column; gap: 15px; }
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
 
-label { font-weight: bold; font-size: 0.85rem; color: #7f8c8d; }
+label {
+    font-weight: bold;
+    font-size: 0.85rem;
+    color: #7f8c8d;
+    margin-bottom: -5px;
+}
 
-input, select, textarea {
+input,
+select,
+textarea {
     width: 100%;
-    padding: 14px;
+    padding: 12px;
     border: 1px solid #ddd;
-    border-radius: 10px;
+    border-radius: 8px;
     font-size: 1rem;
     background-color: #fff;
+    transition: border 0.3s;
+}
+
+input:focus,
+select:focus {
+    border-color: #27ae60;
+    outline: none;
 }
 
 button {
     background-color: #27ae60;
     color: white;
-    padding: 16px;
+    padding: 14px;
     border: none;
-    border-radius: 10px;
+    border-radius: 8px;
     font-weight: bold;
     font-size: 1rem;
     cursor: pointer;
     transition: 0.3s;
 }
 
-button:hover { background-color: #219150; transform: translateY(-2px); }
-
-/* --- DASHBOARD (MOSAICO E SLIDESHOW) --- */
-#sec-dashboard {
-    min-height: 70vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    background-image: url('../images/bg-geral-1.jpg'); /* Mosaico */
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-    color: #2c3e50;
+button:hover {
+    background-color: #219150;
+    transform: translateY(-1px);
 }
 
-#sec-dashboard h2 { border: none; font-size: 2rem; background: rgba(255,255,255,0.8); padding: 10px 20px; border-radius: 10px; }
+/* --- DASHBOARD E CARDS --- */
+.card {
+    transition: 0.3s;
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
 
-/* --- FUNDOS DINÂMICOS (AGENDAMENTO) --- */
-#sec-agendamento { transition: background 0.5s ease; background-size: cover; background-position: center; }
-.bg-cabelo { background-image: linear-gradient(rgba(255,255,255,0.8), rgba(255,255,255,0.8)), url('../images/categoria-cabelo.jpg') !important; }
-.bg-barba { background-image: linear-gradient(rgba(255,255,255,0.8), rgba(255,255,255,0.8)), url('../images/categoria-barba.jpg') !important; }
-.bg-unha { background-image: linear-gradient(rgba(255,255,255,0.8), rgba(255,255,255,0.8)), url('../images/categoria-unha.jpg') !important; }
-.bg-cilios { background-image: linear-gradient(rgba(255,255,255,0.8), rgba(255,255,255,0.8)), url('../images/categoria-cilios.jpg') !important; }
+.card h3 {
+    font-size: 1.5rem;
+    margin-top: 5px;
+}
 
-/* --- COMPONENTES (MODAL E CARDS) --- */
-.modal { position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; padding: 20px; }
-.modal-content { background: white; padding: 30px; border-radius: 20px; width: 100%; max-width: 400px; }
+/* --- RESUMO FINANCEIRO FINAL --- */
+#resumo-financeiro-final {
+    background: #fdfdfd !important;
+    border: 2px solid #eee !important;
+}
 
-.card { transition: 0.3s; }
-.card:hover { transform: scale(1.02); }
+#resumo-financeiro-final strong {
+    font-family: 'Courier New', Courier, monospace;
+    /* Dá um ar de "extrato" */
+}
 
 /* --- TABELAS --- */
-.table-container { overflow-x: auto; margin-top: 20px; }
-table { width: 100%; border-collapse: collapse; min-width: 500px; }
-th, td { padding: 12px; border-bottom: 1px solid #eee; text-align: left; }
+.table-container {
+    overflow-x: auto;
+    margin-top: 20px;
+    border-radius: 10px;
+    border: 1px solid #eee;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 500px;
+}
+
+th {
+    background-color: #f8f9fa;
+    color: #7f8c8d;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+th,
+td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+}
+
+/* Zebrado e Hover */
+tbody tr:nth-child(even) {
+    background-color: #fafafa;
+}
+
+tbody tr:hover {
+    background-color: #f1f9f5;
+}
+
+/* --- COMPONENTES ADICIONAIS --- */
+.radio-group {
+    display: flex;
+    gap: 20px;
+    background: #f8f9fa;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
 
 /* --- RESPONSIVIDADE PC --- */
 @media (min-width: 768px) {
-    nav { flex-direction: row; justify-content: space-between; padding: 1rem 5%; }
-    nav ul { gap: 15px; }
-    nav a { font-size: 1rem; padding: 10px 20px; }
-    .form-section { padding: 40px; margin-top: 40px; }
+    nav {
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 1rem 5%;
+    }
+
+    nav ul {
+        gap: 15px;
+    }
+
+    nav a {
+        font-size: 0.95rem;
+        padding: 8px 18px;
+    }
+
+    .form-section {
+        padding: 30px;
+        margin-top: 30px;
+    }
 }
 
-/* Estilo para Impressão */
+/* --- ESTILO PARA IMPRESSÃO --- */
 @media print {
-    nav, button, .filtros-relatorio { display: none !important; }
-    .form-section { box-shadow: none; width: 100%; max-width: 100%; margin: 0; }
-}
 
-.modal {
-    display: flex; /* Garante alinhamento central */
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.7) !important; /* Escurece um pouco mais o fundo */
+    nav,
+    button,
+    .filtros-relatorio,
+    #alerta-pendencias {
+        display: none !important;
+    }
+
+    body {
+        background-color: white;
+    }
+
+    .form-section {
+        box-shadow: none;
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    h2 {
+        border-left: 10px solid #27ae60;
+    }
+
+    table {
+        font-size: 10pt;
+    }
+
+    #resumo-financeiro-final {
+        display: block !important;
+        border: 1px solid #000 !important;
+        page-break-inside: avoid;
+    }
 }
-/* Melhoria visual para as Grids */
-.table-container table tr:nth-child(even) { background-color: #f2f2f2; }
-.table-container table tr:hover { background-color: #e8f4fd; }
-.table-container td { font-size: 0.9rem; color: #444; }

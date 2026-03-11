@@ -1,0 +1,4 @@
+2026/03/11-00:09:51.098 4844 Creating DB C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\shared_proto_db since it was missing.
+2026/03/11-00:09:51.108 4844 Reusing MANIFEST C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\shared_proto_db/MANIFEST-000001
+2026/03/11-00:09:51.109 4844 Recovering log #3
+2026/03/11-00:09:51.110 4844 Reusing old log C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\shared_proto_db/000003.log 

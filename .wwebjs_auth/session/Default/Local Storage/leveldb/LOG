@@ -1,0 +1,4 @@
+2026/03/11-00:09:52.587 242c Creating DB C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\Local Storage\leveldb since it was missing.
+2026/03/11-00:09:52.642 242c Reusing MANIFEST C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\Local Storage\leveldb/MANIFEST-000001
+2026/03/11-00:09:52.655 242c Recovering log #3
+2026/03/11-00:09:52.667 242c Reusing old log C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\Local Storage\leveldb/000003.log 

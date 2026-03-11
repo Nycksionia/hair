@@ -1,0 +1,6 @@
+2026/03/11-00:09:56.350 39c0 Creating DB C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\IndexedDB\https_web.whatsapp.com_0.indexeddb.leveldb since it was missing.
+2026/03/11-00:09:56.364 39c0 Reusing MANIFEST C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\IndexedDB\https_web.whatsapp.com_0.indexeddb.leveldb/MANIFEST-000001
+2026/03/11-00:09:56.366 39c0 Recovering log #63
+2026/03/11-00:09:56.368 39c0 Reusing old log C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\IndexedDB\https_web.whatsapp.com_0.indexeddb.leveldb/000063.log 
+2026/03/11-00:09:56.369 39c0 Delete type=2 #62
+2026/03/11-00:09:56.369 39c0 Delete type=2 #65

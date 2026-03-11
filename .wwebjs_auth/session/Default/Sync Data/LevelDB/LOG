@@ -1,0 +1,4 @@
+2026/03/11-00:09:50.891 3864 Creating DB C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\Sync Data\LevelDB since it was missing.
+2026/03/11-00:09:50.908 3864 Reusing MANIFEST C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\Sync Data\LevelDB/MANIFEST-000001
+2026/03/11-00:09:50.909 3864 Recovering log #3
+2026/03/11-00:09:50.910 3864 Reusing old log C:\Users\nycks\Projeto Web\Hair\.wwebjs_auth\session\Default\Sync Data\LevelDB/000003.log 
